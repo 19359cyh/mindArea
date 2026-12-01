@@ -541,7 +541,7 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
                 }
             }
 
-            // 更新泡泡水滴粒子
+            // 更新泡泡粒子
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i]
                 p.life -= dt * 2.2
