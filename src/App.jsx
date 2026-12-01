@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createGeo } from './js/zdog'
 import { loadSchedule, refreshInterval } from './js/sheet'
-import { Image, Masonry } from 'antd'
+// import { Image, Masonry } from 'antd'
 import { GlbViewer } from './showminds/V_glbMind'
+import { HourglassMindBox } from './showminds/MindBox'
 import { ArchivePage } from './showminds/ArchivePage'
 import 'animate.css';
 import './App.css'
@@ -14,34 +15,39 @@ function App() {
     () => window.location.hash === '#archive',
   )
   const [mind, setMind] = useState([])
-  const [latestMindAnimation, setLatestMindAnimation] = useState(null)
+  // const [latestMindAnimation, setLatestMindAnimation] = useState(null)
   const previousLatestMindId = useRef(null)
-  const sortedMinds = [...mind].sort((a, b) => b.time - a.time)
-  const mainMinds = sortedMinds.slice(0, 13) //首頁顯示
-  const archivedMinds = sortedMinds.slice(13) //超過數量圖鑑顯示
-  const remainingMainMinds = mainMinds.slice(1)
-  const latestMindId = mainMinds[0]?.id
+  const sortedMinds = [...mind]
+    .sort((a, b) => b.time - a.time)
+    .map((item, idx) => ({
+      ...item,
+      id: `${item.time ?? idx}-${item.id}`,
+    }))
+  const mainMinds = sortedMinds.slice(0, 31) // 首頁顯示
+  const archivedMinds = sortedMinds.slice(31) // 超過數量圖鑑顯示
+  // const remainingMainMinds = mainMinds.slice(1)
+  // const latestMindId = mainMinds[0]?.id
 
-  useEffect(() => {
-    if (!latestMindId) return
+  // useEffect(() => {
+  //   if (!latestMindId) return
 
-    if (
-      previousLatestMindId.current &&
-      previousLatestMindId.current !== latestMindId
-    ) {
-      setLatestMindAnimation('lightSpeedInLeft')
-    }
-    previousLatestMindId.current = latestMindId
-  }, [latestMindId])
+  //   if (
+  //     previousLatestMindId.current &&
+  //     previousLatestMindId.current !== latestMindId
+  //   ) {
+  //     setLatestMindAnimation('lightSpeedInLeft')
+  //   }
+  //   previousLatestMindId.current = latestMindId
+  // }, [latestMindId])
 
-  // 第一個大圖動畫
-  const nextLatestAnimation = () => {
-    if (latestMindAnimation === 'lightSpeedInLeft') {
-      setLatestMindAnimation('rubberBand')
-    } else if (latestMindAnimation === 'rubberBand') {
-      setLatestMindAnimation(null)
-    }
-  }
+  // // 第一個大圖動畫
+  // const nextLatestAnimation = () => {
+  //   if (latestMindAnimation === 'lightSpeedInLeft') {
+  //     setLatestMindAnimation('rubberBand')
+  //   } else if (latestMindAnimation === 'rubberBand') {
+  //     setLatestMindAnimation(null)
+  //   }
+  // }
 
   const resolveAsset = (asset) => asset
   const resolveModels = (item) => {
@@ -69,11 +75,15 @@ function App() {
         if (!active) return
 
         setMind(nextMind)
-        setSelectedMind((currentMind) =>
-          currentMind && nextMind.some((item) => item.id === currentMind.id)
-            ? currentMind
-            : null,
-        )
+        setSelectedMind((currentMind) => {
+          if (!currentMind) return null
+          const updated = nextMind.find(
+            (item) =>
+              String(item.id) === String(currentMind.id) &&
+              item.time === currentMind.time,
+          )
+          return updated ? { ...updated, uid: currentMind.uid } : currentMind
+        })
       } catch (error) {
         if (active) {
           console.error('Unable to load mind schedule from Google Sheet.', error)
@@ -124,10 +134,10 @@ function App() {
             aria-label="Rotating text"
           />
           <section id="mind" className="mind">
-            <div
+            {/* <div
               className={`mind-grid-container mind-grid-count-${mainMinds.length}`}
             >
-              {/* 第一個大圖 */}
+              
               {mainMinds[0] && (
                 <div className="mind-main-feature">
                   <div
@@ -162,7 +172,6 @@ function App() {
                   </div>
                 </div>
               )}
-              {/* 其他圖 */}
               <Masonry
                 className="mind-grid mind-main-masonry"
                 columns={{
@@ -206,7 +215,13 @@ function App() {
                   </div>
                 )}
               />
-            </div>
+            </div>*/}
+            {/* 單一 Box 裝所有主畫面模型 */}
+            <HourglassMindBox
+              minds={mainMinds}
+              resolveModels={resolveModels}
+              onSelect={setSelectedMind}
+            />
           </section>
         </>
       )}
@@ -225,7 +240,7 @@ function App() {
             <button
               className="mind-lightbox-close"
               type="button"
-              aria-label="關閉檢視"
+              aria-label="關閉"
               onClick={() => setSelectedMind(null)}
             >
               ×

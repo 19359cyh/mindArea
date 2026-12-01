@@ -10,6 +10,7 @@ import {
   loadCachedModel,
   setGlbSnapshot,
 } from '../js/glbModel'
+import { addMindLights, applyMindRenderer } from '../js/threeLight'
 
 export { getGlbSnapshot } from '../js/glbModel'
 
@@ -72,40 +73,13 @@ export function GlbViewer({
     renderer.setPixelRatio(
       Math.min(window.devicePixelRatio, interactive ? 1.5 : 1),
     )
-    renderer.outputColorSpace = THREE.SRGBColorSpace
-
-    // 色調映射：ACES 讓亮部與暗部更柔和；數值越高畫面越亮
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 0.78
-
-    // 陰影：開啟並使用柔邊 PCF 陰影
-    renderer.shadowMap.enabled = interactive
-    renderer.shadowMap.type = THREE.PCFShadowMap
+    applyMindRenderer(renderer, { shadow: interactive })
     renderer.domElement.setAttribute('aria-label', alt)
     container.appendChild(renderer.domElement)
-
-    // 主光：控制主要亮面與陰影方向
-    const keyLight = new THREE.DirectionalLight(0xffffff, 3.5)
-    keyLight.position.set(-4, 7, 4)
-    keyLight.castShadow = interactive
-    keyLight.shadow.mapSize.set(interactive ? 1024 : 256, interactive ? 1024 : 256)
-    keyLight.shadow.camera.near = 0.1
-    keyLight.shadow.camera.far = 100
-    keyLight.shadow.camera.left = -20
-    keyLight.shadow.camera.right = 20
-    keyLight.shadow.camera.top = 20
-    keyLight.shadow.camera.bottom = -20
-    scene.add(keyLight)
-
-    // 輪廓光：補強模型背面邊緣，讓外型更有立體感
-    const rimLight = new THREE.DirectionalLight(0xffffff, 2.6)
-    rimLight.position.set(-3, 2, -2)
-    scene.add(rimLight)
-
-    // 補光：補亮較暗區域；橘色可以用來控制暗部偏色
-    const fillLight = new THREE.DirectionalLight(0xFF8000, 1.9)
-    fillLight.position.set(8, -5, 8)
-    scene.add(fillLight)
+    addMindLights(scene, {
+      shadow: interactive,
+      shadowMapSize: interactive ? 1024 : 256,
+    })
 
     let modelGroup
     let pairPivot
@@ -221,19 +195,19 @@ export function GlbViewer({
             nominalModelsInRow === 2 && !isOnlyTwoModels
           const zOffset = isTwoModelRow && !isOnlyTwoModels
             ? (columnIndex === 0 ? -1 : 1) *
-              maxModelDimension *
-              0.65
+            maxModelDimension *
+            0.65
             : (columnIndex - (nominalModelsInRow - 1) / 2) *
-              maxModelDimension *
-              0.65
+            maxModelDimension *
+            0.65
 
           const zRotation = isOnlyOneModel
             ? 0
             : isOnlyTwoModels
-            ? THREE.MathUtils.degToRad(columnIndex === 0 ? 45 : -45)
-            : isTwoModelRow
-            ? 0
-            : THREE.MathUtils.degToRad(columnIndex * 90)
+              ? THREE.MathUtils.degToRad(columnIndex === 0 ? 45 : -45)
+              : isTwoModelRow
+                ? 0
+                : THREE.MathUtils.degToRad(columnIndex * 90)
           const yRotation = isTwoModelRow && !isOnlyTwoModels
             ? THREE.MathUtils.degToRad(90)
             : 0
@@ -267,7 +241,7 @@ export function GlbViewer({
         const center = box.getCenter(new THREE.Vector3())
         const horizontalFov = 2 * Math.atan(
           Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
-            camera.aspect,
+          camera.aspect,
         )
         const fittingFov = Math.min(
           THREE.MathUtils.degToRad(camera.fov),
@@ -275,7 +249,7 @@ export function GlbViewer({
         )
         const boxRadius = size.length() / 2
         const fitDistance = (boxRadius / Math.sin(fittingFov / 2)) * 1.18
-        
+
         modelGroup.position.sub(center)
         camera.position.set(-fitDistance, fitDistance * 0.08, fitDistance)
         if (controls) {
