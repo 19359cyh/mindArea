@@ -11,7 +11,7 @@ import {
 import { addMindLights, applyMindRenderer } from '../js/threeLight'
 
 // 多個 GLB 組成一個 Group
-async function buildMindGroup(mind, sources, colorOverride = null) {
+async function buildMindGroup(mind, sources, colorOverride = null, sizeMultiplier = 1) {
     const loadedModels = await Promise.all(
         sources.map((src) => loadCachedModel(src).then((s) => s.clone(true))),
     )
@@ -85,7 +85,7 @@ async function buildMindGroup(mind, sources, colorOverride = null) {
     const size = box.getSize(new THREE.Vector3())
     const center = box.getCenter(new THREE.Vector3())
     const maxExtent = Math.max(size.x, size.y, size.z) || 1
-    const targetDiameter = 2.2 // 單一 Mind 的視覺直徑
+    const targetDiameter = 2.2 * sizeMultiplier // 單一 Mind 的視覺直徑
     const normalizeScale = targetDiameter / maxExtent
 
     group.children.forEach((child) => child.position.sub(center))
@@ -100,7 +100,12 @@ async function buildMindGroup(mind, sources, colorOverride = null) {
     return wrapper
 }
 
-export function HourglassMindBox({ minds, resolveModels, onSelect }) {
+export function HourglassMindBox({
+    minds,
+    resolveModels,
+    onSelect,
+    enableMindDragging = false,
+}) {
     const containerRef = useRef(null)
     const syncMindsRef = useRef(null)
     const onSelectRef = useRef(onSelect)
@@ -157,34 +162,71 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
 
         // 2. Cannon-es 物理
         const world = new CANNON.World({
-            gravity: new CANNON.Vec3(0, -5, 0), //重力
+            gravity: new CANNON.Vec3(0, -15, 0), //重力
         })
         world.allowSleep = true // 堆疊穩定後自動休眠
 
         const defaultMat = new CANNON.Material('mindMat')
         const contactMat = new CANNON.ContactMaterial(defaultMat, defaultMat, {
             friction: 0.45,
-            restitution: 0.2, // 彈性
+            restitution: 0.05,
         })
         world.addContactMaterial(contactMat)
 
+        // Mind 與沙漏壁都採低反彈，避免碰撞後被彈飛。
+        const wallMat = new CANNON.Material('wallMat')
+        world.addContactMaterial(
+            new CANNON.ContactMaterial(defaultMat, wallMat, {
+                friction: 0.45,
+                restitution: 0.05,
+            }),
+        )
+
+        const handMat = new CANNON.Material('handMat')
+        world.addContactMaterial(
+            new CANNON.ContactMaterial(defaultMat, handMat, {
+                friction: 0.2,
+                restitution: 0.03,
+            }),
+        )
+
         // 隱形沙漏底部與四周斜壁
         const addStaticWall = (pos, euler) => {
-            const body = new CANNON.Body({ mass: 0, material: defaultMat })
+            const body = new CANNON.Body({ mass: 0, material: wallMat })
             body.addShape(new CANNON.Plane())
             body.position.set(...pos)
             body.quaternion.setFromEuler(...euler)
             world.addBody(body)
+            return body
         }
         // 底部承接面
         addStaticWall([0, -5, 0], [-Math.PI / 2, 0, 0])
         // 左側沙漏斜壁（向外傾斜約 20 度，形成沙漏下半部漏斗）
-        addStaticWall([-8, 0, 0], [0, Math.PI / 2 - 0.34, 0])
+        const leftSideWall = addStaticWall(
+            [-7.6, 0, 0],
+            [0, Math.PI / 2 - 0.34, 0],
+        )
         // 右側沙漏斜壁
-        addStaticWall([8, 0, 0], [0, -Math.PI / 2 + 0.34, 0])
+        const rightSideWall = addStaticWall(
+            [7.6, 0, 0],
+            [0, -Math.PI / 2 + 0.34, 0],
+        )
         // 前後玻璃擋板（限制堆疊厚度，避免模型前後散開互相遮擋太多）
         addStaticWall([0, 0, 1.1], [0, Math.PI, 0])
         addStaticWall([0, 0, -1.1], [0, 0, 0])
+
+        const handBody = enableMindDragging
+            ? new CANNON.Body({
+                mass: 0,
+                type: CANNON.Body.KINEMATIC,
+                material: handMat,
+            })
+            : null
+        if (handBody) {
+            handBody.addShape(new CANNON.Sphere(0.2))
+            handBody.collisionResponse = false
+            world.addBody(handBody)
+        }
 
         // 狀態表：管理目前畫面上的模型實體與泡泡破裂粒子
         const activeEntities = new Map() // id -> { mind, mesh, body, state, popProgress }
@@ -218,6 +260,11 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
         const triggerBubblePop = (id) => {
             const entity = activeEntities.get(id)
             if (!entity || entity.state === 'popping') return
+
+            if (!entity.mesh || !entity.body) {
+                activeEntities.delete(id)
+                return
+            }
 
             entity.state = 'popping'
             entity.popProgress = 0
@@ -262,20 +309,32 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
                 if (!sources?.length) continue
 
                 // 先佔位避免重複載入
-                activeEntities.set(item.id, { state: 'loading' })
+                const loadingEntity = { state: 'loading' }
+                activeEntities.set(item.id, loadingEntity)
 
                 try {
-                    const wrapper = await buildMindGroup(item, sources)
+                    const mindScale = Number.parseFloat(
+                        getComputedStyle(container).getPropertyValue(
+                            '--hourglass-mind-scale',
+                        ),
+                    )
+                    const wrapper = await buildMindGroup(
+                        item,
+                        sources,
+                        null,
+                        mindScale,
+                    )
                     // 若載入期間已被擠出則直接略過
-                    if (!activeEntities.has(item.id)) continue
+                    if (activeEntities.get(item.id) !== loadingEntity) continue
 
                     const radius = wrapper.userData.radius
                     const body = new CANNON.Body({
                         mass: 1.2,
                         material: defaultMat,
                         shape: new CANNON.Sphere(radius),
-                        linearDamping: 0.25,
-                        angularDamping: 0.35,
+                        // 碰撞後較快消散速度，避免模型持續滑動或旋轉。
+                        linearDamping: 0.55,
+                        angularDamping: 0.55,
                         sleepSpeedLimit: 0.15,
                         sleepTimeLimit: 0.8,
                     })
@@ -334,16 +393,33 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
         const pointer = new THREE.Vector2()
         let hoveredWrapper = null
         let pointerDownPos = { x: 0, y: 0 }
+        let pressedEntity = null
+        let isDraggingEntity = false
+        const dragPlane = new THREE.Plane()
+        const dragOffset = new THREE.Vector3()
+        const dragPoint = new THREE.Vector3()
+        const handPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
+        const handPoint = new THREE.Vector3()
+        let lastHandMoveTime = 0
+        let handInteractionUntil = 0
 
-        const getHitWrapper = (clientX, clientY) => {
+        const setRayFromPointer = (clientX, clientY) => {
             const rect = renderer.domElement.getBoundingClientRect()
             pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1
             pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1
             raycaster.setFromCamera(pointer, camera)
+        }
 
+        const getHitWrapper = (clientX, clientY) => {
+            setRayFromPointer(clientX, clientY)
             const activeMeshes = []
             activeEntities.forEach((ent) => {
-                if (ent.state === 'active' && ent.mesh) activeMeshes.push(ent.mesh)
+                if (
+                    (ent.state === 'active' || ent.state === 'entering') &&
+                    ent.mesh
+                ) {
+                    activeMeshes.push(ent.mesh)
+                }
             })
 
             const hits = raycaster.intersectObjects(activeMeshes, true)
@@ -394,6 +470,70 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
         }
 
         const handlePointerMove = (e) => {
+            if (handBody && e.buttons === 0) {
+                setRayFromPointer(e.clientX, e.clientY)
+                const point = raycaster.ray.intersectPlane(handPlane, handPoint)
+                if (point) {
+                    const now = performance.now()
+                    const dx = point.x - handBody.position.x
+                    const dy = point.y - handBody.position.y
+                    const dz = point.z - handBody.position.z
+                    const movedDistance = Math.hypot(dx, dy, dz)
+                    if (lastHandMoveTime) {
+                        const elapsed = Math.max(
+                            (now - lastHandMoveTime) / 1000,
+                            1 / 120,
+                        )
+                        handBody.velocity.set(
+                            dx / elapsed,
+                            dy / elapsed,
+                            dz / elapsed,
+                        )
+                        const speed = handBody.velocity.length()
+                        // 限制手勢推動速度，避免快速移動時把 Mind 撞飛。
+                        if (speed > 1.5) handBody.velocity.scale(1.5 / speed)
+                        if (movedDistance > 0.015) {
+                            handInteractionUntil = now + 80
+                            handBody.wakeUp()
+                        } else {
+                            handBody.velocity.set(0, 0, 0)
+                        }
+                    } else {
+                        handBody.velocity.set(0, 0, 0)
+                        handInteractionUntil = 0
+                    }
+                    handBody.position.set(point.x, point.y, point.z)
+                    handBody.aabbNeedsUpdate = true
+                    handBody.collisionResponse = now <= handInteractionUntil
+                    lastHandMoveTime = now
+                }
+            }
+
+            if (pressedEntity?.state === 'dragging') {
+                const distance = Math.hypot(
+                    e.clientX - pointerDownPos.x,
+                    e.clientY - pointerDownPos.y,
+                )
+                if (distance > 1.2) isDraggingEntity = true
+
+                if (isDraggingEntity) {
+                    setRayFromPointer(e.clientX, e.clientY)
+                    const point = raycaster.ray.intersectPlane(
+                        dragPlane,
+                        dragPoint,
+                    )
+                    if (point) {
+                        pressedEntity.mesh.position
+                            .copy(point)
+                            .add(dragOffset)
+                        pressedEntity.body.position.copy(
+                            pressedEntity.mesh.position,
+                        )
+                        pressedEntity.body.velocity.set(0, 0, 0)
+                    }
+                }
+            }
+
             const hit = getHitWrapper(e.clientX, e.clientY)
             if (hoveredWrapper !== hit) {
                 setWrapperEmissive(hoveredWrapper, false) // 關閉發光
@@ -406,6 +546,51 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
 
         const handlePointerDown = (e) => {
             pointerDownPos = { x: e.clientX, y: e.clientY }
+            if (handBody) {
+                handBody.collisionResponse = false
+                handBody.velocity.set(0, 0, 0)
+                handInteractionUntil = 0
+                lastHandMoveTime = 0
+            }
+            if (!enableMindDragging || !e.isTrusted) return
+
+            const hit = getHitWrapper(e.clientX, e.clientY)
+            if (!hit) return
+
+            const entity = [...activeEntities.values()].find(
+                (candidate) => candidate.mesh === hit,
+            )
+            if (!entity || entity.state !== 'active') return
+
+            pressedEntity = entity
+            isDraggingEntity = false
+            entity.state = 'dragging'
+            world.removeBody(entity.body)
+            dragPlane.setFromNormalAndCoplanarPoint(
+                new THREE.Vector3(0, 0, 1),
+                entity.mesh.position,
+            )
+            setRayFromPointer(e.clientX, e.clientY)
+            const point = raycaster.ray.intersectPlane(dragPlane, dragPoint)
+            if (point) dragOffset.copy(entity.mesh.position).sub(point)
+
+            if (e.isTrusted && dom.setPointerCapture) {
+                dom.setPointerCapture(e.pointerId)
+            }
+        }
+
+        const handlePointerUp = () => {
+            if (pressedEntity?.state === 'dragging') {
+                pressedEntity.body.position.copy(pressedEntity.mesh.position)
+                pressedEntity.body.quaternion.copy(pressedEntity.mesh.quaternion)
+                pressedEntity.body.velocity.set(0, 0, 0)
+                pressedEntity.body.angularVelocity.set(0, 0, 0)
+                pressedEntity.body.wakeUp()
+                world.addBody(pressedEntity.body)
+                pressedEntity.state = 'active'
+            }
+            pressedEntity = null
+            isDraggingEntity = false
         }
 
         const handleClick = (e) => {
@@ -424,6 +609,8 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
         const dom = renderer.domElement
         dom.addEventListener('pointermove', handlePointerMove)
         dom.addEventListener('pointerdown', handlePointerDown)
+        dom.addEventListener('pointerup', handlePointerUp)
+        dom.addEventListener('pointercancel', handlePointerUp)
         dom.addEventListener('click', handleClick)
 
         // 4. RWD 尺寸自適應
@@ -434,6 +621,16 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
             renderer.setSize(width, height, false)
             camera.aspect = width / height
             camera.updateProjectionMatrix()
+
+            const wallHalfWidth = Number.parseFloat(
+                getComputedStyle(container).getPropertyValue(
+                    '--hourglass-wall-half-width',
+                ),
+            )
+            leftSideWall.position.x = -wallHalfWidth
+            rightSideWall.position.x = wallHalfWidth
+            leftSideWall.aabbNeedsUpdate = true
+            rightSideWall.aabbNeedsUpdate = true
         }
         const resizeObserver = new ResizeObserver(resize)
         resizeObserver.observe(container)
@@ -448,6 +645,10 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
             const dt = Math.min((now - lastTime) / 1000, 0.05)
             lastTime = now
 
+            if (handBody && now > handInteractionUntil) {
+                handBody.collisionResponse = false
+                handBody.velocity.set(0, 0, 0)
+            }
             world.step(1 / 60, dt, 3)
 
             for (const [id, ent] of activeEntities.entries()) {
@@ -459,7 +660,7 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
                         // 第一段：lightSpeedInLeft（從左側高速衝入並煞車回正）
                         const p = t / 0.45
                         const easeOut = 1 - Math.pow(1 - p, 3)
-                        ent.mesh.position.x = THREE.MathUtils.lerp(-8, ent.targetPos.x, easeOut)
+                        ent.mesh.position.x = THREE.MathUtils.lerp(-2, ent.targetPos.x, easeOut)
                         ent.mesh.position.y = ent.targetPos.y
                         ent.mesh.position.z = ent.targetPos.z
 
@@ -587,8 +788,11 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
         return () => {
             cancelAnimationFrame(rafId)
             resizeObserver.disconnect()
+            if (handBody) world.removeBody(handBody)
             dom.removeEventListener('pointermove', handlePointerMove)
             dom.removeEventListener('pointerdown', handlePointerDown)
+            dom.removeEventListener('pointerup', handlePointerUp)
+            dom.removeEventListener('pointercancel', handlePointerUp)
             dom.removeEventListener('click', handleClick)
             particleGeo.dispose()
             particleMat.dispose()
@@ -596,7 +800,7 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
             renderer.getContext().getExtension('WEBGL_lose_context')?.loseContext()
             dom.remove()
         }
-    }, [])
+    }, [enableMindDragging])
 
     // 當主畫面最多 x 筆資料更新時，通知 3D 場景執行掉落或泡泡破裂
     useEffect(() => {
@@ -608,6 +812,15 @@ export function HourglassMindBox({ minds, resolveModels, onSelect }) {
             ref={containerRef}
             className="mind-hourglass-box"
             aria-label="Mind主畫面"
-        />
+        >
+            <div className="mind-hourglass-shape" aria-hidden="true">
+                <img
+                    className="mind-hourglass-texture"
+                    src={`${import.meta.env.BASE_URL}bag.svg`}
+                    alt=""
+                    draggable="false"
+                />
+            </div>
+        </div>
     )
 }

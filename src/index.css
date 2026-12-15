@@ -131,21 +131,6 @@ img {
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-
-  a:hover {
-    color: #747bff;
-  }
-
-  button {
-    background-color: #010D0C;
-  }
-}
-
 @media(max-width: 768px) {
   h1 {
     font-family: "Noto Sans TC", sans-serif;

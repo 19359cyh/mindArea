@@ -14,6 +14,8 @@ import { addMindLights, applyMindRenderer } from '../js/threeLight'
 
 export { getGlbSnapshot } from '../js/glbModel'
 
+const HAND_POINTER_ID = -1
+
 export function GlbViewer({
   src,
   fallback,
@@ -86,9 +88,30 @@ export function GlbViewer({
     let animationFrame
     let disposed = false
     let controls
+    let restorePointerCapture = () => {}
 
     if (interactive) {
       // OrbitControls：讓彈窗模型可由滑鼠或手機手指旋轉
+      const dom = renderer.domElement
+      const setPointerCapture = dom.setPointerCapture
+      const releasePointerCapture = dom.releasePointerCapture
+      // 合成手勢 pointer ID 不由瀏覽器建立，因此略過原生 pointer capture。
+      dom.setPointerCapture = function (pointerId) {
+        if (pointerId !== HAND_POINTER_ID) {
+          return setPointerCapture.call(this, pointerId)
+        }
+      }
+      dom.releasePointerCapture = function (pointerId) {
+        if (pointerId !== HAND_POINTER_ID) {
+          return releasePointerCapture.call(this, pointerId)
+        }
+      }
+      restorePointerCapture = () => {
+        // 還原原生方法，避免控制器卸載後影響渲染器。
+        dom.setPointerCapture = setPointerCapture
+        dom.releasePointerCapture = releasePointerCapture
+      }
+
       controls = new OrbitControls(camera, renderer.domElement)
       controls.enableDamping = true
       controls.dampingFactor = 0.08
@@ -313,6 +336,7 @@ export function GlbViewer({
       disposed = true
       cancelAnimationFrame(animationFrame)
       controls?.dispose()
+      restorePointerCapture()
       resizeObserver.disconnect()
       renderer.dispose()
       if (!snapshot) {

@@ -1,0 +1,35 @@
+.mind-hand-video {
+  display: none;
+}
+
+body.mind-hand-mode,
+body.mind-hand-mode * {
+  cursor: none !important;
+}
+
+.mind-hand-cursor {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 2147483647;
+  width: 240px;
+  height: 480px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.mind-hand-error {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 15;
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(25, 30, 30, 0.86);
+  color: #ffc2b9;
+  font: 13px/1.4 system-ui, sans-serif;
+  text-align: center;
+  transform: translateX(-50%);
+}

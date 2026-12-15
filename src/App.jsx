@@ -2,52 +2,33 @@ import { useEffect, useRef, useState } from 'react'
 import { createGeo } from './js/zdog'
 import { loadSchedule, refreshInterval } from './js/sheet'
 // import { Image, Masonry } from 'antd'
-import { GlbViewer } from './showminds/V_glbMind'
-import { HourglassMindBox } from './showminds/MindBox'
-import { ArchivePage } from './showminds/ArchivePage'
+import { GlbViewer } from './threed/V_glbMind'
+import { HourglassMindBox } from './threed/MindBox'
+import { ArchivePage } from './threed/ArchivePage'
 import 'animate.css';
 import './App.css'
 
-function App() {
+function App({
+  showPureMindButton = true,
+  enableMindDragging = false,
+}) {
   const svgRef = useRef(null)
   const [selectedMind, setSelectedMind] = useState(null)
   const [archiveOpen, setArchiveOpen] = useState(
     () => window.location.hash === '#archive',
   )
   const [mind, setMind] = useState([])
-  // const [latestMindAnimation, setLatestMindAnimation] = useState(null)
   const previousLatestMindId = useRef(null)
   const sortedMinds = [...mind]
     .sort((a, b) => b.time - a.time)
     .map((item, idx) => ({
       ...item,
+      originalId: item.id,
       id: `${item.time ?? idx}-${item.id}`,
     }))
   const mainMinds = sortedMinds.slice(0, 31) // 首頁顯示
   const archivedMinds = sortedMinds.slice(31) // 超過數量圖鑑顯示
-  // const remainingMainMinds = mainMinds.slice(1)
-  // const latestMindId = mainMinds[0]?.id
-
-  // useEffect(() => {
-  //   if (!latestMindId) return
-
-  //   if (
-  //     previousLatestMindId.current &&
-  //     previousLatestMindId.current !== latestMindId
-  //   ) {
-  //     setLatestMindAnimation('lightSpeedInLeft')
-  //   }
-  //   previousLatestMindId.current = latestMindId
-  // }, [latestMindId])
-
-  // // 第一個大圖動畫
-  // const nextLatestAnimation = () => {
-  //   if (latestMindAnimation === 'lightSpeedInLeft') {
-  //     setLatestMindAnimation('rubberBand')
-  //   } else if (latestMindAnimation === 'rubberBand') {
-  //     setLatestMindAnimation(null)
-  //   }
-  // }
+  const selectedMindId = selectedMind?.originalId ?? selectedMind?.id
 
   const resolveAsset = (asset) => asset
   const resolveModels = (item) => {
@@ -134,93 +115,12 @@ function App() {
             aria-label="Rotating text"
           />
           <section id="mind" className="mind">
-            {/* <div
-              className={`mind-grid-container mind-grid-count-${mainMinds.length}`}
-            >
-              
-              {mainMinds[0] && (
-                <div className="mind-main-feature">
-                  <div
-                    className={`mind-main-feature-item ${latestMindAnimation ? `animate__animated animate__${latestMindAnimation}` : ''}`}
-                    onAnimationEnd={nextLatestAnimation}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedMind(mainMinds[0])}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault()
-                        setSelectedMind(mainMinds[0])
-                      }
-                    }}
-                  >
-                    <div className="mind-main-feature-content">
-                      {resolveModels(mainMinds[0]) ? (
-                        <GlbViewer
-                          key={resolveModels(mainMinds[0]).join('|')}
-                          src={resolveModels(mainMinds[0])}
-                          alt={`Mind ${mainMinds[0].id}`}
-                        />
-                      ) : (
-                        <Image
-                          className={`mind-img ${mainMinds[0].link ? 'has-link' : ''}`}
-                          src={resolveAsset(mainMinds[0].img)}
-                          alt={`Mind ${mainMinds[0].id}`}
-                          preview={false}
-                        />
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-              <Masonry
-                className="mind-grid mind-main-masonry"
-                columns={{
-                  xs: 2,
-                  md: remainingMainMinds.length > 0 && remainingMainMinds.length < 4 ? remainingMainMinds.length : 4,
-                }}
-                gutter={[12, 12]}
-                items={remainingMainMinds.map((item, index) => ({
-                  key: `${item.id}-${index}`,
-                  data: item,
-                }))}
-                itemRender={({ data }) => (
-                  <div
-                    className="mind-item"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedMind(data)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault()
-                        setSelectedMind(data)
-                      }
-                    }}
-                  >
-                    <div className="mind-item-inner">
-                      {resolveModels(data) ? (
-                        <GlbViewer
-                          key={resolveModels(data).join('|')}
-                          src={resolveModels(data)}
-                          alt={`Mind ${data.id}`}
-                        />
-                      ) : (
-                        <Image
-                          className={`mind-img ${data.link ? 'has-link' : ''}`}
-                          src={resolveAsset(data.img)}
-                          alt={`Mind ${data.id}`}
-                          preview={false}
-                        />
-                      )}
-                    </div>
-                  </div>
-                )}
-              />
-            </div>*/}
             {/* 單一 Box 裝所有主畫面模型 */}
             <HourglassMindBox
               minds={mainMinds}
               resolveModels={resolveModels}
               onSelect={setSelectedMind}
+              enableMindDragging={enableMindDragging}
             />
           </section>
         </>
@@ -230,7 +130,7 @@ function App() {
           className="mind-lightbox"
           role="dialog"
           aria-modal="true"
-          aria-label={`放大檢視 mind ${selectedMind.id}`}
+          aria-label={`放大檢視 mind ${selectedMindId}`}
           onClick={() => setSelectedMind(null)}
         >
           <div
@@ -247,7 +147,7 @@ function App() {
             </button>
             <GlbViewer
               src={resolveModels(selectedMind)}
-              alt={`Mind ${selectedMind.id}`}
+              alt={`Mind ${selectedMindId}`}
               interactive
             />
             <img
@@ -258,7 +158,7 @@ function App() {
             <p className="mind-sale-title">
               {selectedMind.timestamp.replace(' ', '\n')}
             </p>
-            <p className="mind-sale-p">連想型號：{selectedMind.id}</p>
+            <p className="mind-sale-p">連想型號：{selectedMindId}</p>
           </div>
         </div>
       )}
@@ -273,7 +173,7 @@ function App() {
       )}
       {!archiveOpen && (
         <>
-          {archivedMinds.length > 0 && (
+          {showPureMindButton && archivedMinds.length > 0 && (
             <button
               className="mind-archive-close"
               type="button"
