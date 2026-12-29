@@ -19,7 +19,7 @@ async function buildMindGroup(mind, sources, colorOverride = null, sizeMultiplie
     loadedModels.forEach((model, index) => {
         const fileName = sources[index]?.split(/[?#/]/).filter(Boolean).pop()
         const modelName = fileName?.replace(/\.[^/.]+$/, '')
-        const mindColor = colorOverride ?? mindColors[modelName]
+        const mindColor = colorOverride ?? mindColors[modelName]?.color
 
         model.traverse((obj) => {
             if (!obj.isMesh) return
@@ -182,14 +182,6 @@ export function HourglassMindBox({
             }),
         )
 
-        const handMat = new CANNON.Material('handMat')
-        world.addContactMaterial(
-            new CANNON.ContactMaterial(defaultMat, handMat, {
-                friction: 0.2,
-                restitution: 0.03,
-            }),
-        )
-
         // 隱形沙漏底部與四周斜壁
         const addStaticWall = (pos, euler) => {
             const body = new CANNON.Body({ mass: 0, material: wallMat })
@@ -214,19 +206,6 @@ export function HourglassMindBox({
         // 前後玻璃擋板（限制堆疊厚度，避免模型前後散開互相遮擋太多）
         addStaticWall([0, 0, 1.1], [0, Math.PI, 0])
         addStaticWall([0, 0, -1.1], [0, 0, 0])
-
-        const handBody = enableMindDragging
-            ? new CANNON.Body({
-                mass: 0,
-                type: CANNON.Body.KINEMATIC,
-                material: handMat,
-            })
-            : null
-        if (handBody) {
-            handBody.addShape(new CANNON.Sphere(0.2))
-            handBody.collisionResponse = false
-            world.addBody(handBody)
-        }
 
         // 狀態表：管理目前畫面上的模型實體與泡泡破裂粒子
         const activeEntities = new Map() // id -> { mind, mesh, body, state, popProgress }
@@ -398,11 +377,6 @@ export function HourglassMindBox({
         const dragPlane = new THREE.Plane()
         const dragOffset = new THREE.Vector3()
         const dragPoint = new THREE.Vector3()
-        const handPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
-        const handPoint = new THREE.Vector3()
-        let lastHandMoveTime = 0
-        let handInteractionUntil = 0
-
         const setRayFromPointer = (clientX, clientY) => {
             const rect = renderer.domElement.getBoundingClientRect()
             pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1
@@ -470,45 +444,6 @@ export function HourglassMindBox({
         }
 
         const handlePointerMove = (e) => {
-            if (handBody && e.buttons === 0) {
-                setRayFromPointer(e.clientX, e.clientY)
-                const point = raycaster.ray.intersectPlane(handPlane, handPoint)
-                if (point) {
-                    const now = performance.now()
-                    const dx = point.x - handBody.position.x
-                    const dy = point.y - handBody.position.y
-                    const dz = point.z - handBody.position.z
-                    const movedDistance = Math.hypot(dx, dy, dz)
-                    if (lastHandMoveTime) {
-                        const elapsed = Math.max(
-                            (now - lastHandMoveTime) / 1000,
-                            1 / 120,
-                        )
-                        handBody.velocity.set(
-                            dx / elapsed,
-                            dy / elapsed,
-                            dz / elapsed,
-                        )
-                        const speed = handBody.velocity.length()
-                        // 限制手勢推動速度，避免快速移動時把 Mind 撞飛。
-                        if (speed > 1.5) handBody.velocity.scale(1.5 / speed)
-                        if (movedDistance > 0.015) {
-                            handInteractionUntil = now + 80
-                            handBody.wakeUp()
-                        } else {
-                            handBody.velocity.set(0, 0, 0)
-                        }
-                    } else {
-                        handBody.velocity.set(0, 0, 0)
-                        handInteractionUntil = 0
-                    }
-                    handBody.position.set(point.x, point.y, point.z)
-                    handBody.aabbNeedsUpdate = true
-                    handBody.collisionResponse = now <= handInteractionUntil
-                    lastHandMoveTime = now
-                }
-            }
-
             if (pressedEntity?.state === 'dragging') {
                 const distance = Math.hypot(
                     e.clientX - pointerDownPos.x,
@@ -546,12 +481,6 @@ export function HourglassMindBox({
 
         const handlePointerDown = (e) => {
             pointerDownPos = { x: e.clientX, y: e.clientY }
-            if (handBody) {
-                handBody.collisionResponse = false
-                handBody.velocity.set(0, 0, 0)
-                handInteractionUntil = 0
-                lastHandMoveTime = 0
-            }
             if (!enableMindDragging || !e.isTrusted) return
 
             const hit = getHitWrapper(e.clientX, e.clientY)
@@ -645,10 +574,6 @@ export function HourglassMindBox({
             const dt = Math.min((now - lastTime) / 1000, 0.05)
             lastTime = now
 
-            if (handBody && now > handInteractionUntil) {
-                handBody.collisionResponse = false
-                handBody.velocity.set(0, 0, 0)
-            }
             world.step(1 / 60, dt, 3)
 
             for (const [id, ent] of activeEntities.entries()) {
@@ -788,7 +713,6 @@ export function HourglassMindBox({
         return () => {
             cancelAnimationFrame(rafId)
             resizeObserver.disconnect()
-            if (handBody) world.removeBody(handBody)
             dom.removeEventListener('pointermove', handlePointerMove)
             dom.removeEventListener('pointerdown', handlePointerDown)
             dom.removeEventListener('pointerup', handlePointerUp)

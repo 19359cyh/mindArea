@@ -73,8 +73,8 @@ function parseCsvRow(row) {
 }
 
 export function parseSchedule(responseText) {
-  const rows = responseText.trim().split(/\r?\n/)
-  return rows.flatMap((row) => {
+  const rows = responseText.replace(/\r\n?/g, '\n').split('\n')
+  return rows.flatMap((row, rowIndex) => {
     const [timestamp, rawIds = ''] = parseCsvRow(row)
     const timestampInMilliseconds = timestampToMilliseconds(timestamp)
     if (timestampInMilliseconds == null) return []
@@ -92,6 +92,7 @@ export function parseSchedule(responseText) {
     )
 
     return {
+      rowNumber: rowIndex + 1,
       id: normalizedIds.join('-'),
       models: normalizedIds.map(
         (id) => `${import.meta.env.BASE_URL}model/${id}.glb`,

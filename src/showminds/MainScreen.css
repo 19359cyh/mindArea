@@ -1,0 +1,267 @@
+.mind-invoice-page {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px 16px;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(255, 255, 255, 0.3), transparent 35%),
+    #a6a6a6;
+  color: #171714;
+  font-family: "Noto Sans TC", sans-serif;
+}
+
+.mind-invoice-page .mind-invoice-print {
+  width: 100%;
+  border: 1px solid #171714;
+  border-radius: 0;
+  background: #171714;
+  color: #fffdf6;
+  font-size: 13px;
+}
+
+.mind-invoice-content {
+  display: flex;
+  width: min(100%, 560px);
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mind-invoice-sheet {
+  box-sizing: border-box;
+  width: 100%;
+  padding: clamp(24px, 6vw, 48px);
+  background: #fffdf6;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
+  text-align: left;
+}
+
+.mind-invoice-header,
+.mind-invoice-meta > div,
+.mind-invoice-items li,
+.mind-invoice-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mind-invoice-header {
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 24px;
+  text-align: center;
+}
+
+.mind-invoice-brand,
+.mind-invoice-subtitle,
+.mind-invoice-stamp,
+.mind-invoice-label,
+.mind-invoice-quantity,
+.mind-invoice-footer {
+  margin: 0;
+}
+
+.mind-invoice-brand {
+  font-family: Anta, sans-serif;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.mind-invoice-subtitle,
+.mind-invoice-label,
+.mind-invoice-footer {
+  font-family: Anta, "Noto Sans TC", sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.mind-invoice-subtitle {
+  margin-top: 3px;
+  color: #68675f;
+}
+
+.mind-invoice-stamp {
+  padding: 4px 10px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.mind-invoice-meta {
+  display: grid;
+  gap: 10px;
+  padding: 18px 0;
+  border-top: 1px solid #171714;
+}
+
+.mind-invoice-meta > div {
+  gap: 16px;
+  font-size: 13px;
+}
+
+.mind-invoice-meta span {
+  color: #68675f;
+}
+
+.mind-invoice-meta time,
+.mind-invoice-meta strong {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.mind-invoice-rule {
+  height: 1px;
+  background: #171714;
+}
+
+.mind-invoice-rule-dashed {
+  height: 20px;
+  border-top: 1px dashed #8b8980;
+  background: none;
+}
+
+.mind-invoice-composition {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 0;
+}
+
+.mind-invoice-label {
+  margin-bottom: 12px;
+  color: #68675f;
+}
+
+.mind-invoice-items ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mind-invoice-items li {
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px dotted #bdbbb2;
+  font-size: 12px;
+}
+
+.mind-invoice-items li span {
+  color: #68675f;
+}
+
+.mind-invoice-quantity {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 16px;
+  font-size: 13px;
+}
+
+.mind-invoice-model {
+  width: 80%;
+  aspect-ratio: 1;
+  justify-self: center;
+  overflow: hidden;
+  background: radial-gradient(circle, #f0eee4 0, #fffdf6 72%);
+}
+
+.mind-invoice-model .mind-glb {
+  width: 100%;
+  height: 100%;
+}
+
+.mind-invoice-footer {
+  gap: 12px;
+  padding-top: 28px;
+  color: #68675f;
+}
+
+.mind-invoice-share-container {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+
+.mind-invoice-share {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #68675f;
+  border-radius: 0;
+  padding: 6px 10px;
+  background: transparent;
+  color: #171714;
+  font-size: 18px;
+}
+
+.mind-invoice-share:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.mind-invoice-share-status {
+  min-height: 1em;
+  margin: 0;
+  color: #171714;
+  font-size: 12px;
+  text-align: center;
+}
+
+.mind-invoice-message,
+.mind-invoice-refresh-error {
+  color: #171714;
+  text-align: center;
+}
+
+.mind-invoice-refresh-error {
+  margin: 0;
+  font-size: 12px;
+}
+
+@media (max-width: 480px) {
+  .mind-invoice-composition {
+    grid-template-columns: 1fr;
+  }
+
+  .mind-invoice-model {
+    max-width: 280px;
+    justify-self: center;
+  }
+
+  .mind-invoice-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+    size: A5 portrait;
+  }
+
+  .mind-invoice-page {
+    min-height: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  .mind-invoice-page .mind-invoice-print,
+  .mind-invoice-refresh-error,
+  .mind-invoice-share,
+  .mind-invoice-share-status {
+    display: none;
+  }
+
+  .mind-invoice-sheet {
+    width: 100%;
+    padding: 8mm;
+    box-shadow: none;
+  }
+}
