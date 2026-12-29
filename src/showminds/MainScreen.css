@@ -175,6 +175,10 @@
   height: 100%;
 }
 
+.mind-invoice-model .mind-glb canvas {
+  touch-action: pan-y;
+}
+
 .mind-invoice-footer {
   gap: 12px;
   padding-top: 28px;
