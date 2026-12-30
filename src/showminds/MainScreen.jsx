@@ -164,11 +164,11 @@ export function MainScreen() {
           >
             <header className="mind-invoice-header">
               <div>
-                <p className="mind-invoice-brand">MINDSET</p>
-                <p className="mind-invoice-subtitle">class 112 思慮收據</p>
+                <p className="mind-invoice-stamp">n-mart</p>
               </div>
               <div>
-                <p className="mind-invoice-stamp">n-mart</p>
+                <p className="mind-invoice-brand">MINDSET</p>
+                <p className="mind-invoice-subtitle">class 112 思慮收據</p>
               </div>
             </header>
 
@@ -186,14 +186,15 @@ export function MainScreen() {
               </div>
               <div>
                 <span>mind 思慮總數</span>
-                <strong>{selectedMind.id.split('-').length}</strong>
+                <span>{selectedMind.id.split('-').length}</span>
               </div>
             </section>
 
-            <div className="mind-invoice-rule" />
+            {/* <div className="mind-invoice-rule" /> */}
 
             <section className="mind-invoice-composition">
               <div className="mind-invoice-model">
+                <p className="mind-invoice-model-title">Mind 組合</p>
                 <GlbViewer
                   src={selectedMind.models}
                   alt={`Mind 組合 ${selectedMind.id}`}
