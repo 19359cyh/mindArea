@@ -194,7 +194,7 @@ export function MainScreen() {
 
             <section className="mind-invoice-composition">
               <div className="mind-invoice-model">
-                <p className="mind-invoice-model-title">Mind 組合</p>
+                <p className="mind-invoice-model-title">Mind組合</p>
                 <GlbViewer
                   src={selectedMind.models}
                   alt={`Mind 組合 ${selectedMind.id}`}

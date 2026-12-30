@@ -296,7 +296,7 @@ export function HourglassMindBox({
                         getComputedStyle(container).getPropertyValue(
                             '--hourglass-mind-scale',
                         ),
-                    )
+                    ) / 100
                     const wrapper = await buildMindGroup(
                         item,
                         sources,
@@ -319,7 +319,13 @@ export function HourglassMindBox({
                     })
 
                     // 沙漏落點：正中央上方，加上微小水平偏移讓堆疊更像沙漏自然滾落
-                    const jitterX = (Math.random() - 0.5) * 3.0
+                    const fallSpread =
+                        Number.parseFloat(
+                            getComputedStyle(container).getPropertyValue(
+                                '--hourglass-fall-spread',
+                            ),
+                        ) / 100
+                    const jitterX = (Math.random() - 0.5) * 3.0 * fallSpread
                     const jitterZ = (Math.random() - 0.5) * 1.8
                     const spawnY = isFirstBatch ? 3.5 + (i % 6) * 0.9 + Math.floor(i / 6) * 1.1 : 3.8
                     body.position.set(jitterX, spawnY, jitterZ)
@@ -551,11 +557,14 @@ export function HourglassMindBox({
             camera.aspect = width / height
             camera.updateProjectionMatrix()
 
-            const wallHalfWidth = Number.parseFloat(
-                getComputedStyle(container).getPropertyValue(
-                    '--hourglass-wall-half-width',
-                ),
-            )
+            const wallHalfWidth =
+                7.6 *
+                Number.parseFloat(
+                    getComputedStyle(container).getPropertyValue(
+                        '--hourglass-wall-half-width',
+                    ),
+                ) /
+                100
             leftSideWall.position.x = -wallHalfWidth
             rightSideWall.position.x = wallHalfWidth
             leftSideWall.aabbNeedsUpdate = true

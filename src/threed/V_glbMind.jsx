@@ -71,9 +71,10 @@ export function GlbViewer({
       alpha: true,
       preserveDrawingBuffer: snapshot || captureable,
     })
-    renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, interactive ? 1.5 : 1),
-    )
+    const pixelRatio = captureable
+      ? Math.min(window.devicePixelRatio * 2, 2)
+      : Math.min(window.devicePixelRatio, interactive ? 1.5 : 1)
+    renderer.setPixelRatio(pixelRatio)
     applyMindRenderer(renderer, { shadow: interactive })
     renderer.domElement.setAttribute('aria-label', alt)
     container.appendChild(renderer.domElement)

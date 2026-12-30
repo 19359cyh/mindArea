@@ -15,8 +15,9 @@
 }
 
 .mind-hourglass-box {
-  --hourglass-wall-half-width: 7.6;
-  --hourglass-mind-scale: 1;
+  --hourglass-wall-half-width: 100%;
+  --hourglass-mind-scale: 100%;
+  --hourglass-fall-spread: 100%;
   position: relative;
   width: 100%;
   height: calc(100dvh - 260px);
@@ -411,15 +412,18 @@
 /*-手機---------------------------------*/
 @media(max-width: 768px) {
   .mind-hourglass-box {
-    --hourglass-wall-half-width: 2.2;
-    --hourglass-mind-scale: 0.75;
+    --hourglass-wall-half-width: 24%;
+    --hourglass-mind-scale: 55%;
+    --hourglass-fall-spread: 50%;
+    height: clamp(320px, calc(100dvh - 230px), 620px);
   }
 
   .zdog-canvas {
-    width: 50%;
-    max-width: 80%;
-    height: 90px;
-
+    width: 60%;
+    max-width: none;
+    height: auto;
+    aspect-ratio: 1;
+    margin-top: 0;
   }
 
   /*-mind---------------------------------*/
@@ -434,8 +438,10 @@
   }
 
   .mind-hourglass-texture {
-    /* 壓扁 */
-    transform: translateX(-50%) scaleY(2);
+    width: 75%;
+    height: 150%;
+    bottom: -100%;
+    transform: translateX(-50%) scaleY(1.8);
   }
 
   .mind-main-masonry {
@@ -452,9 +458,19 @@
   }
 
   /* 其他圖 */
+  .mind-lightbox {
+    padding: 4%;
+  }
+
   .mind-lightbox-content {
-    width: 95%;
-    height: 50%;
+    box-sizing: border-box;
+    width: 90%;
+    max-width: 78dvh;
+    max-height: 78dvh;
+    height: auto;
+    aspect-ratio: 1;
+    border-width: 0.8vw;
+    border-radius: 16px;
   }
 
   .mind-item:hover {
@@ -467,7 +483,7 @@
 
   .mind-item:hover .mind-glb canvas {
     transform: none;
-    opacity: 0.3;
+    opacity: 1;
   }
 
   .mind-sale-badge {
@@ -476,28 +492,50 @@
   }
 
   .mind-sale-title {
-    width: 45%;
-    height: auto;
-    font-size: 20px;
+    z-index: 3;
+    top: 4%;
+    left: 4%;
+    box-sizing: border-box;
+    width: 56%;
+    padding: 2%;
+    border-radius: 2%;
+    color: #fff;
+    font-size: 90%;
+    line-height: 1.3;
   }
 
   .mind-sale-p {
-    right: 5%;
-    bottom: 1%;
-    width: 100%;
+    right: 4%;
+    bottom: 4%;
+    box-sizing: border-box;
+    width: 92%;
+    padding: 2%;
+    border-radius: 2%;
+    color: #171714;
     text-align: right;
-    font-size: 12px;
+    font-size: 85%;
+  }
+
+  .mind-archive {
+    padding: 4%;
+  }
+
+  .mind-archive-content {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 4%;
   }
 
   .mind-archive-close {
     right: 0;
     bottom: 0;
-    width: 50%;
+    width: min(46vw, 190px);
   }
 
   .mind-archive-close-title {
-    right: 8%;
-    bottom: 18%;
-    font-size: 2rem;
+    right: 12%;
+    bottom: 28%;
+    font-size: 125%;
   }
 }
