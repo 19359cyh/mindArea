@@ -440,7 +440,7 @@
   .mind-hourglass-texture {
     width: 75%;
     height: 150%;
-    bottom: -100%;
+    bottom: -80%;
     transform: translateX(-50%) scaleY(1.8);
   }
 
@@ -535,7 +535,7 @@
 
   .mind-archive-close-title {
     right: 12%;
-    bottom: 28%;
+    bottom: 23%;
     font-size: 125%;
   }
 }
