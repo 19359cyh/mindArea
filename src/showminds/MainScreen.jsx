@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadSchedule, refreshInterval } from '../js/sheet'
 import mindColors from '../json/mindColors.json'
-import { TbShoppingCartShare } from 'react-icons/tb'
-import { FaCartArrowDown } from 'react-icons/fa'
+import { TbShoppingCartShare, TbShoppingCartDown} from 'react-icons/tb'
 import { GlbViewer } from '../threed/V_glbMind'
 import { toPng } from 'html-to-image'
 import './MainScreen.css'
@@ -239,7 +238,7 @@ export function MainScreen() {
                 onClick={downloadReceipt}
                 aria-label="下載 Mind 收據"
               >
-                <FaCartArrowDown aria-hidden="true" size={20} />
+                <TbShoppingCartDown aria-hidden="true" size={20} />
                 <span>下載</span>
               </button>
             </div>
