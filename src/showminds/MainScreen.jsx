@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadSchedule, refreshInterval } from '../js/sheet'
 import mindColors from '../json/mindColors.json'
-import { TbShoppingCartShare, TbShoppingCartDown} from 'react-icons/tb'
+import { TbShoppingCartShare, TbShoppingCartDown } from 'react-icons/tb'
 import { GlbViewer } from '../threed/V_glbMind'
 import { toPng } from 'html-to-image'
+import Barcode from 'react-barcode';
 import './MainScreen.css'
 
 function getMindsetRowFromHash() {
@@ -244,9 +245,18 @@ export function MainScreen() {
             </div>
 
             <footer className="mind-invoice-footer">
-              <span>We don’t change your mind, We exchange your mindset.</span>
-              <span>mindset {String(selectedMind.rowNumber).padStart(3, '0')}</span>
+              <span>We don’t change your mind,<br />We exchange your mindset.</span>
+              {/* <span>mindset {String(selectedMind.rowNumber).padStart(3, '0')}</span> */}
             </footer>
+
+            <Barcode
+              className="mind-invoice-barcode"
+              value={"mindset" + String(selectedMind.rowNumber).padStart(3, '0')}
+              height={180}
+              width={6}
+              margin={0}
+              fontSize={30}
+            />
           </article>
           <p className="mind-invoice-share-status" aria-live="polite">
             {shareStatus}
