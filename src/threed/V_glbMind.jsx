@@ -22,6 +22,7 @@ export function GlbViewer({
   color = null,
   animated = true,
   snapshot = false,
+  captureable = false,
   onSnapshot = null,
 }) {
   const containerRef = useRef(null)
@@ -68,7 +69,7 @@ export function GlbViewer({
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
-      preserveDrawingBuffer: snapshot,
+      preserveDrawingBuffer: snapshot || captureable,
     })
     renderer.setPixelRatio(
       Math.min(window.devicePixelRatio, interactive ? 1.5 : 1),
@@ -344,6 +345,7 @@ export function GlbViewer({
     isVisible,
     animated,
     snapshot,
+    captureable,
     snapshotUrl,
     onSnapshot,
   ])

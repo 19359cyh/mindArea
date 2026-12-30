@@ -167,7 +167,7 @@
   aspect-ratio: 1;
   justify-self: center;
   overflow: hidden;
-  background: radial-gradient(circle, #f0eee4 0, #fffdf6 72%);
+  background: transparent;
 }
 
 .mind-invoice-model .mind-glb {
@@ -188,10 +188,12 @@
 .mind-invoice-share-container {
   display: flex;
   justify-content: center;
+  gap: 12px;
   padding-top: 12px;
 }
 
-.mind-invoice-share {
+.mind-invoice-share,
+.mind-invoice-download {
   display: inline-flex;
   flex: none;
   align-items: center;

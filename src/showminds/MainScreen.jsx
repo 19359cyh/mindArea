@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { loadSchedule, refreshInterval } from '../js/sheet'
 import mindColors from '../json/mindColors.json'
 import { TbShoppingCartShare } from 'react-icons/tb'
+import { FaCartArrowDown } from 'react-icons/fa'
 import { GlbViewer } from '../threed/V_glbMind'
+import { toPng } from 'html-to-image'
 import './MainScreen.css'
 
 function getMindsetRowFromHash() {
@@ -21,6 +23,8 @@ export function MainScreen() {
   const [loadError, setLoadError] = useState(null)
   const [shareStatus, setShareStatus] = useState('')
   const [isSharing, setIsSharing] = useState(false)
+
+  const receiptRef = useRef(null)
 
   useEffect(() => {
     const syncMindset = () => setMindsetRow(getMindsetRowFromHash())
@@ -98,11 +102,66 @@ export function MainScreen() {
     }
   }
 
+  const downloadReceipt = async () => {
+    const node = receiptRef.current
+    if (!node) {
+      setShareStatus('收據尚未準備好，也許有網路問題QQ，稍後再試試')
+      return
+    }
+
+    const modelCanvas = node.querySelector('.mind-invoice-model canvas')
+    if (!modelCanvas) {
+      setShareStatus('Mind 模型還在載入，也許有網路問題QQ，稍後再試試')
+      return
+    }
+
+    let modelImage
+    let canvasReplaced = false
+
+    try {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      modelImage = new Image()
+      modelImage.src = modelCanvas.toDataURL('image/png')
+      modelImage.alt = modelCanvas.getAttribute('aria-label') || 'Mind 模型'
+      modelImage.style.cssText =
+        'display:block;width:100%;height:100%;object-fit:contain'
+      await modelImage.decode()
+
+      modelCanvas.replaceWith(modelImage)
+      canvasReplaced = true
+
+      const dataUrl = await toPng(node, {
+        backgroundColor: '#fff',
+        pixelRatio: 2,
+        filter: (element) =>
+          !element.classList?.contains('mind-invoice-share-container'),
+      })
+
+      const link = document.createElement('a')
+      link.download = `mindset-${String(selectedMind.rowNumber).padStart(3, '0')}.png`
+      link.href = dataUrl
+      document.body.append(link)
+      link.click()
+      link.remove()
+    } catch (error) {
+      console.error('Unable to download the image.', error)
+      setShareStatus('收據下載失敗，也許有網路問題QQ，稍後再試試')
+    } finally {
+      if (canvasReplaced) {
+        modelImage.replaceWith(modelCanvas)
+      }
+    }
+  }
+
   return (
     <main className="mind-invoice-page">
       {selectedMind ? (
         <div className="mind-invoice-content">
-          <article className="mind-invoice-sheet" aria-label="Mind 組合收據">
+          <article
+            ref={receiptRef}
+            className="mind-invoice-sheet"
+            aria-label="Mind 組合收據"
+          >
             <header className="mind-invoice-header">
               <div>
                 <p className="mind-invoice-brand">MINDSET</p>
@@ -138,6 +197,7 @@ export function MainScreen() {
                 <GlbViewer
                   src={selectedMind.models}
                   alt={`Mind 組合 ${selectedMind.id}`}
+                  captureable
                 />
               </div>
               <div className="mind-invoice-items">
@@ -159,18 +219,27 @@ export function MainScreen() {
               </div>
             </section>
 
-            <div className="mind-invoice-rule-dashed"/>
-            
+            <div className="mind-invoice-rule-dashed" />
+
             <div className="mind-invoice-share-container">
               <button
                 className="mind-invoice-share"
                 type="button"
                 onClick={shareCurrentPage}
                 disabled={isSharing}
-                aria-label="分享此 Mind 收據"
+                aria-label="分享 Mind 收據"
               >
                 <TbShoppingCartShare aria-hidden="true" size={20} />
                 <span>分享</span>
+              </button>
+              <button
+                className="mind-invoice-download"
+                type="button"
+                onClick={downloadReceipt}
+                aria-label="下載 Mind 收據"
+              >
+                <FaCartArrowDown aria-hidden="true" size={20} />
+                <span>下載</span>
               </button>
             </div>
 
