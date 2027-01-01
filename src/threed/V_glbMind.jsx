@@ -24,6 +24,7 @@ export function GlbViewer({
   snapshot = false,
   captureable = false,
   onSnapshot = null,
+  onSnapshotError = null,
 }) {
   const containerRef = useRef(null)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -49,12 +50,13 @@ export function GlbViewer({
   }, [interactive, snapshot])
 
   useEffect(() => {
-    const container = containerRef.current
-    if (!container || !isVisible) return
     if (snapshot && snapshotUrl) {
       onSnapshot?.(snapshotUrl)
       return
     }
+
+    const container = containerRef.current
+    if (!container || !isVisible) return
     const stableSources = sourcesKey ? sourcesKey.split('|') : []
 
     // 場景：包含所有 GLB 模型與光源
@@ -78,6 +80,7 @@ export function GlbViewer({
     applyMindRenderer(renderer, { shadow: interactive })
     renderer.domElement.setAttribute('aria-label', alt)
     container.appendChild(renderer.domElement)
+
     addMindLights(scene, {
       shadow: interactive,
       shadowMapSize: interactive ? 1024 : 256,
@@ -274,8 +277,9 @@ export function GlbViewer({
               setGlbSnapshot(sources, url, color)
               setSnapshotUrl(url)
               onSnapshot?.(url)
-            } catch {
+            } catch (error) {
               setLoadFailed(true)
+              onSnapshotError?.(error)
             } finally {
               renderer.dispose()
               const loseContext = renderer
@@ -287,8 +291,11 @@ export function GlbViewer({
           }
         }
       })
-      .catch(() => {
-        if (!disposed) setLoadFailed(true)
+      .catch((error) => {
+        if (!disposed) {
+          setLoadFailed(true)
+          onSnapshotError?.(error)
+        }
       })
 
     const animate = () => {
@@ -349,6 +356,7 @@ export function GlbViewer({
     captureable,
     snapshotUrl,
     onSnapshot,
+    onSnapshotError,
   ])
 
   if (loadFailed && fallback) {
