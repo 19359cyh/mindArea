@@ -78,6 +78,7 @@ export function MainScreen() {
   const receiptRef = useRef(null)
   const receiptSnapshotRef = useRef(null)
   const snapshotRequestRef = useRef(null)
+  // 收口袋判定（db）
   const [receiptState, setReceiptState] = useState(() => {
     try {
       const savedState = localStorage.getItem(RECEIPT_PAPER_STORAGE_KEY)
